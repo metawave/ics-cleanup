@@ -26,6 +26,12 @@ fi
 # Create backup
 cp $1 "$1.$(date "+%Y%m%d-%H%M%S%s").backup"
 
+# Unfold lines
+#
+# RFC 5545 folds long lines: a line starting with a space or tab continues the previous one.
+# Joining them first lets every rule below match a whole property instead of only its first line.
+perl -0777 -pi -e 's/\r?\n[ \t]//g' "$1"
+
 # Remove X Tokens
 #
 # The Format is extensible with X- prefixed values, depending on the app, it's safe to remove those, 
@@ -83,3 +89,20 @@ perl -0777 -pi -e 's/^CONFERENCE;.*$//mg' $1
 
 # Remove empty lines
 sed -i "" '/^[[:space:]]*$/d' "$1"
+
+# Fold lines
+#
+# Refold lines longer than 75 octets (RFC 5545) without splitting multi-byte UTF-8 characters
+perl -pi -e '
+  my ($content, $line_end) = /^(.*?)(\r?\n)?\z/s;
+  my $eol = $line_end // "\r\n";
+  my ($folded, $limit) = ("", 75);
+  while (length($content) > $limit) {
+    my $cut = $limit;
+    $cut-- while (ord(substr($content, $cut, 1)) & 0xC0) == 0x80;
+    $folded .= substr($content, 0, $cut) . $eol . " ";
+    $content = substr($content, $cut);
+    $limit = 74;
+  }
+  $_ = $folded . $content . ($line_end // "");
+' "$1"

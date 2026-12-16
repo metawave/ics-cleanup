@@ -12,3 +12,5 @@ invoke this script like this:
 1. Execute with your ICS file as parameter `./cleanup.sh <mycalendarfile.ics>`
 
 The script will create a backup first, before applying any changes! look for a `.backup` file if you need to go back.
+
+Folded lines (RFC 5545) are unfolded before the rules are applied, so a removed property never leaves continuation lines behind. At the end, lines longer than 75 octets are folded again.
