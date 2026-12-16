@@ -1,0 +1,15 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    # cleanup.sh relies on BSD sed, so run on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: for test in tests/test_*.sh; do bash "$test" || exit 1; done
