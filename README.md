@@ -12,3 +12,7 @@ invoke this script like this:
 1. Execute with your ICS file as parameter `./cleanup.sh <mycalendarfile.ics>`
 
 The script will create a backup first, before applying any changes! look for a `.backup` file if you need to go back.
+
+## Time zones (VTIMEZONE)
+
+The `VTIMEZONE` block is only removed if the cleaned file no longer references a time zone. If any property still has a `TZID` parameter (for example `DTSTART;TZID=Europe/Zurich:...`), the block is kept and a notice is printed to stderr, because RFC 5545 requires a `VTIMEZONE` definition for every referenced `TZID`.
