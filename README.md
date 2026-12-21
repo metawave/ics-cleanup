@@ -9,6 +9,6 @@ This script should help to remove unnecessary information, but be aware, that no
 invoke this script like this:
 1. Download `cleanup.sh`
 1. Make it executable `chmod +x cleanup.sh`
-1. Execute with your ICS file as parameter `./cleanup.sh <mycalendarfile.ics>`
+1. Execute with your ICS file as parameter `./cleanup.sh <mycalendarfile.ics>`. Only one file can be passed at a time; if more than one argument is given, the script prints an error and exits with a non-zero status without changing any file.
 
 The script will create a backup first, before applying any changes! look for a `.backup` file if you need to go back.
