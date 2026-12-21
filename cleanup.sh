@@ -13,12 +13,6 @@ then
   echo perl not found or not in PATH
   exit 1
 fi
-SED_FOUND=`which sed`
-if [ -z $SED_FOUND ];
-then
-  echo sed not found or not in PATH
-  exit 1
-fi
 
 # DEBUG: RESTORE ORIGINAL FILE
 # cp *.backup $1 && rm -f *.backup
@@ -88,7 +82,7 @@ perl -0777 -pi -e 's/^TRANSP:.*$//mg' $1
 perl -0777 -pi -e 's/^CONFERENCE;.*$//mg' $1
 
 # Remove empty lines
-sed -i "" '/^[[:space:]]*$/d' "$1"
+perl -ni -e 'print unless /^\s*$/' "$1"
 
 # Fold lines
 #
