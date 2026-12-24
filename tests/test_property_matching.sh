@@ -42,8 +42,11 @@ end:vevent
 end:vcalendar
 ' > "$WORK_DIR/lower.ics"
 run_cleanup "$WORK_DIR/lower.ics"
-for prop in 'prodid:' 'x-wr-calname:' 'vtimezone' 'uid:' 'sequence:' 'dtstamp:' 'created:' 'transp:'; do
+for prop in 'x-wr-calname:' 'vtimezone' 'sequence:' 'created:' 'transp:'; do
   assert_gone "$prop" "lowercase"
+done
+for prop in 'prodid:' 'uid:' 'dtstamp:'; do
+  assert_kept "$prop" "lowercase"
 done
 assert_kept 'summary:Lowercase' "lowercase"
 assert_kept 'end:vcalendar' "lowercase"
@@ -64,8 +67,11 @@ END:VEVENT
 END:VCALENDAR
 ' > "$WORK_DIR/params.ics"
 run_cleanup "$WORK_DIR/params.ics"
-for prop in 'PRODID;' 'X-WR-CALNAME;' 'UID;' 'SEQUENCE;' 'DTSTAMP;' 'CREATED;' 'TRANSP;' 'CONFERENCE;'; do
+for prop in 'X-WR-CALNAME;' 'SEQUENCE;' 'CREATED;' 'TRANSP;' 'CONFERENCE;'; do
   assert_gone "$prop" "parameters"
+done
+for prop in 'PRODID;' 'UID;' 'DTSTAMP;'; do
+  assert_kept "$prop" "parameters"
 done
 assert_kept 'SUMMARY:Params' "parameters"
 
@@ -82,7 +88,7 @@ END:VCALENDAR
 run_cleanup "$WORK_DIR/conference.ics"
 assert_gone 'CONFERENCE:https' "conference without parameters"
 assert_gone 'Conference;VALUE' "mixed case conference"
-assert_gone 'Uid:Mixed' "mixed case uid"
+assert_kept 'Uid:Mixed' "mixed case uid kept by default"
 assert_kept 'SUMMARY:Conference' "conference"
 
 # Similar names must not be removed
@@ -114,8 +120,11 @@ END:VEVENT
 END:VCALENDAR
 ' > "$WORK_DIR/upper.ics"
 run_cleanup "$WORK_DIR/upper.ics"
-for prop in 'X-WR-CALNAME' 'VTIMEZONE' 'UID:42' 'DTSTAMP'; do
+for prop in 'X-WR-CALNAME' 'VTIMEZONE'; do
   assert_gone "$prop" "uppercase"
+done
+for prop in 'UID:42' 'DTSTAMP'; do
+  assert_kept "$prop" "uppercase"
 done
 assert_kept 'SUMMARY:Upper' "uppercase"
 
