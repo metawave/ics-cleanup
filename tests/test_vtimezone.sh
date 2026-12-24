@@ -37,7 +37,7 @@ grep -q '^TZID:Europe/Zurich' "$WORK_DIR/with_tzid.ics" || fail "TZID definition
 grep -q '^DTSTART;TZID=Europe/Zurich:20261220T100000' "$WORK_DIR/with_tzid.ics" || fail "DTSTART missing"
 echo "$STDERR" | grep -q "Keeping VTIMEZONE" || fail "no notice on stderr, got: $STDERR"
 [ "$(echo "$STDERR" | grep -c "Keeping VTIMEZONE")" -eq 1 ] || fail "notice not printed exactly once"
-grep -q '^UID:' "$WORK_DIR/with_tzid.ics" && fail "UID not removed"
+grep -q '^UID:' "$WORK_DIR/with_tzid.ics" || fail "UID removed by default"
 
 # VTIMEZONE without TZID references: block must be removed, no notice
 printf "BEGIN:VCALENDAR
