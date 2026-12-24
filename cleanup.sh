@@ -31,7 +31,8 @@ perl -0777 -pi -e 's/^X-.*$//mg' $1
 # Remove Product ID
 #
 # Information in which program you've exported the calendar
-perl -0777 -pi -e 's/^PRODID:.*$//mg' $1
+# Required by RFC 5545 (VCALENDAR); uncomment only if you need to strip the generating app.
+# perl -0777 -pi -e 's/^PRODID:.*$//mg' $1
 
 # Remove Timezone (VTIMEZONE)
 #
@@ -42,7 +43,8 @@ perl -0777 -pi -e 's/^BEGIN:VTIMEZONE[ \t]*\r?\n.*?^END:VTIMEZONE[ \t]*(?:\r?\n|
 # Remove UID's
 #
 # Sometimes calendar exports (faulty ones) get same UID's for the same event, so remove UIDs completely
-perl -0777 -pi -e 's/^UID:.*$//mg' $1
+# Required by RFC 5545; uncomment only for broken exports (e.g. duplicate UIDs).
+# perl -0777 -pi -e 's/^UID:.*$//mg' $1
 
 # Remove SEQUENCE
 #
@@ -53,7 +55,8 @@ perl -0777 -pi -e 's/^SEQUENCE:.*$//mg' $1
 # Remove DTSTAMP
 #
 # Like SEQUENCE this is used to determine which calendar entry overwrites the other in the case of conflicts. In an export/import we might not need this
-perl -0777 -pi -e 's/^DTSTAMP:.*$//mg' $1
+# Required by RFC 5545; uncomment only for broken exports.
+# perl -0777 -pi -e 's/^DTSTAMP:.*$//mg' $1
 
 # Remove created
 #
