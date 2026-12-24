@@ -35,7 +35,8 @@ printf '%s\r\n' \
 "$SCRIPT" "$ICS_FILE" || fail "cleanup.sh exited with $?"
 
 grep -q 'onto the next folded line' "$ICS_FILE" && fail "continuation of X- property left over"
-grep -q '1234567890ABCDEF' "$ICS_FILE" && fail "continuation of UID left over"
+unfold "$ICS_FILE" | grep -q '^UID:040000008200E00074C5B7101A82E008000000001234567890ABCDEF' \
+  || fail "folded UID not preserved"
 unfold "$ICS_FILE" | grep -q '^DESCRIPTION:Notes that continue X-NOT-A-PROPERTY but part of the description' \
   || fail "folded DESCRIPTION damaged"
 unfold "$ICS_FILE" | grep -qF "DESCRIPTION:$LONG_DESCRIPTION" || fail "long DESCRIPTION not preserved"
