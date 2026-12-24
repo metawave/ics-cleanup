@@ -29,18 +29,20 @@ perl_rules=$(cat <<'PERL'
 # Remove Product ID
 #
 # Information in which program you've exported the calendar
-  s/^PRODID:.*$//mg;
+# Required by RFC 5545 (VCALENDAR); uncomment only if you need to strip the generating app.
+#   s/^PRODID:.*$//mg;
 
 # Remove Timezone (VTIMEZONE)
 #
 # This might only be needed if you're in a custom timezone or a calendar should have a specific timezone, sometimes
 # this confuses applications if you've already set a timezone on a calendar and want to import it in another way.
-  s/BEGIN:VTIMEZONE(.|\n)*?END:VTIMEZONE//mg;
+  s/^BEGIN:VTIMEZONE[ \t]*\r?\n.*?^END:VTIMEZONE[ \t]*(?:\r?\n|\z)//mgs;
 
 # Remove UID's
 #
 # Sometimes calendar exports (faulty ones) get same UID's for the same event, so remove UIDs completely
-  s/^UID:.*$//mg;
+# Required by RFC 5545; uncomment only for broken exports (e.g. duplicate UIDs).
+#   s/^UID:.*$//mg;
 
 # Remove SEQUENCE
 #
@@ -51,7 +53,8 @@ perl_rules=$(cat <<'PERL'
 # Remove DTSTAMP
 #
 # Like SEQUENCE this is used to determine which calendar entry overwrites the other in the case of conflicts. In an export/import we might not need this
-  s/^DTSTAMP:.*$//mg;
+# Required by RFC 5545; uncomment only for broken exports.
+#   s/^DTSTAMP:.*$//mg;
 
 # Remove created
 #
@@ -66,7 +69,7 @@ perl_rules=$(cat <<'PERL'
 # Remove Alarms
 #
 # In case if you want to remove all alarms on all events, you can enable this line (but you don't want to do that normally, but can be useful)
-  # s/BEGIN:VALARM(.|\n)*?END:VALARM//mg;
+  # s/^BEGIN:VALARM[ \t]*\r?\n.*?^END:VALARM[ \t]*(?:\r?\n|\z)//mgs;
 
 # Remove Conference Links
 #
