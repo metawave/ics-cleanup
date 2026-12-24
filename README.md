@@ -13,6 +13,12 @@ invoke this script like this:
 
 The script will create a backup first, before applying any changes! look for a `.backup` file if you need to go back.
 
+## Required properties
+
+By default, the script keeps `PRODID`, `UID`, and `DTSTAMP`, because RFC 5545 requires them. Removing them produces invalid iCalendar files that strict calendar apps may reject, and without `UID` events can be duplicated on re-import. This is a change from earlier versions, which removed these properties by default.
+
+If you need to work around a faulty export (for example duplicate `UID`s), uncomment the corresponding rules in `cleanup.sh`.
+
 ## Time zones (VTIMEZONE)
 
 The `VTIMEZONE` block is only removed if the cleaned file no longer references a time zone. If any property still has a `TZID` parameter (for example `DTSTART;TZID=Europe/Zurich:...`), the block is kept and a notice is printed to stderr, because RFC 5545 requires a `VTIMEZONE` definition for every referenced `TZID`.

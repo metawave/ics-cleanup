@@ -31,12 +31,14 @@ perl -0777 -pi -e 's/^X-.*$//mg' $1
 # Remove Product ID
 #
 # Information in which program you've exported the calendar
-perl -0777 -pi -e 's/^PRODID:.*$//mg' $1
+# Required by RFC 5545 (VCALENDAR); uncomment only if you need to strip the generating app.
+# perl -0777 -pi -e 's/^PRODID:.*$//mg' $1
 
 # Remove UID's
 #
 # Sometimes calendar exports (faulty ones) get same UID's for the same event, so remove UIDs completely
-perl -0777 -pi -e 's/^UID:.*$//mg' $1
+# Required by RFC 5545; uncomment only for broken exports (e.g. duplicate UIDs).
+# perl -0777 -pi -e 's/^UID:.*$//mg' $1
 
 # Remove SEQUENCE
 #
@@ -47,7 +49,8 @@ perl -0777 -pi -e 's/^SEQUENCE:.*$//mg' $1
 # Remove DTSTAMP
 #
 # Like SEQUENCE this is used to determine which calendar entry overwrites the other in the case of conflicts. In an export/import we might not need this
-perl -0777 -pi -e 's/^DTSTAMP:.*$//mg' $1
+# Required by RFC 5545; uncomment only for broken exports.
+# perl -0777 -pi -e 's/^DTSTAMP:.*$//mg' $1
 
 # Remove created
 #
@@ -62,7 +65,7 @@ perl -0777 -pi -e 's/^TRANSP:.*$//mg' $1
 # Remove Alarms
 #
 # In case if you want to remove all alarms on all events, you can enable this line (but you don't want to do that normally, but can be useful)
-# perl -0777 -pi -e 's/BEGIN:VALARM(.|\n)*?END:VALARM//mg' $1
+# perl -0777 -pi -e 's/^BEGIN:VALARM[ \t]*\r?\n.*?^END:VALARM[ \t]*(?:\r?\n|\z)//mgs' $1
 
 # Remove Conference Links
 #
@@ -80,7 +83,7 @@ perl -0777 -pi -e 's/^CONFERENCE;.*$//mg' $1
 if perl -0777 -ne '$unfolded = $_; $unfolded =~ s/\r?\n[ \t]//g; exit((grep { /^[^:\r\n]*;\s*TZID\s*=/i } split /\n/, $unfolded) ? 0 : 1)' "$1"; then
   echo "Keeping VTIMEZONE: the file still references a time zone via TZID" >&2
 else
-  perl -0777 -pi -e 's/BEGIN:VTIMEZONE(.|\n)*?END:VTIMEZONE//mg' "$1"
+  perl -0777 -pi -e 's/^BEGIN:VTIMEZONE[ \t]*\r?\n.*?^END:VTIMEZONE[ \t]*(?:\r?\n|\z)//mgs' "$1"
 fi
 
 # Remove empty lines
