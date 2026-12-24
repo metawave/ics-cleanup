@@ -37,7 +37,7 @@ perl -0777 -pi -e 's/^PRODID:.*$//mg' $1
 #
 # This might only be needed if you're in a custom timezone or a calendar should have a specific timezone, sometimes
 # this confuses applications if you've already set a timezone on a calendar and want to import it in another way.
-perl -0777 -pi -e 's/BEGIN:VTIMEZONE(.|\n)*?END:VTIMEZONE//mg' $1
+perl -0777 -pi -e 's/^BEGIN:VTIMEZONE[ \t]*\r?\n.*?^END:VTIMEZONE[ \t]*(?:\r?\n|\z)//mgs' $1
 
 # Remove UID's
 #
@@ -68,7 +68,7 @@ perl -0777 -pi -e 's/^TRANSP:.*$//mg' $1
 # Remove Alarms
 #
 # In case if you want to remove all alarms on all events, you can enable this line (but you don't want to do that normally, but can be useful)
-# perl -0777 -pi -e 's/BEGIN:VALARM(.|\n)*?END:VALARM//mg' $1
+# perl -0777 -pi -e 's/^BEGIN:VALARM[ \t]*\r?\n.*?^END:VALARM[ \t]*(?:\r?\n|\z)//mgs' $1
 
 # Remove Conference Links
 #
