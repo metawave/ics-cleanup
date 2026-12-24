@@ -17,7 +17,7 @@ printf 'BEGIN:VCALENDAR\r\nX-WR-CALNAME:Test\r\nBEGIN:VEVENT\r\nUID:42\r\nSUMMAR
 
 ls "$WORK_DIR"/Mein\ Kalender.ics.*.backup > /dev/null 2>&1 || fail "no backup created"
 grep -q '^X-WR-CALNAME' "$ICS_FILE" && fail "X- property not removed"
-grep -q '^UID:' "$ICS_FILE" && fail "UID not removed"
+grep -q '^UID:' "$ICS_FILE" || fail "UID removed by default"
 grep -q '^SUMMARY:Meeting' "$ICS_FILE" || fail "SUMMARY missing"
 
 "$SCRIPT" "$WORK_DIR/does not exist.ics" 2> /dev/null && fail "missing file not rejected"
