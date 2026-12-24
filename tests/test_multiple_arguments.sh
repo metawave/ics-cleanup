@@ -44,10 +44,10 @@ cmp -s "$FIRST" "$WORK_DIR/first.orig" || fail "file was modified with three arg
 [ $? -ne 0 ] || fail "missing argument was accepted"
 
 "$SCRIPT" "$FIRST" > /dev/null 2>&1 || fail "single argument failed"
-grep -q '^UID:' "$FIRST" && fail "UID not removed for a single argument"
+grep -q '^UID:' "$FIRST" || fail "UID removed by default for a single argument"
 ls "$WORK_DIR"/first.ics.*.backup > /dev/null 2>&1 || fail "no backup created for a single argument"
 
 "$SCRIPT" "$SECOND" > /dev/null 2>&1 || fail "single file name with spaces failed"
-grep -q '^UID:' "$SECOND" && fail "UID not removed for file name with spaces"
+grep -q '^UID:' "$SECOND" || fail "UID removed by default for file name with spaces"
 
 echo "PASS: $(basename "$0")"
