@@ -7,6 +7,12 @@ if [ -z "${1:-}" ]; then
   exit 1
 fi
 
+# Only one file is supported; abort instead of silently skipping the others
+if [ "$#" -gt 1 ]; then
+  echo "Only one file supported, but $# arguments were given" >&2
+  exit 1
+fi
+
 if [ ! -f "$1" ] || [ ! -r "$1" ]; then
   echo "File not found or not readable: $1" >&2
   exit 1
