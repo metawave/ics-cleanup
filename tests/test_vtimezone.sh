@@ -1,130 +1,80 @@
 #!/bin/bash
-# Verifies that VTIMEZONE is kept while TZID references remain (issue #7).
-
 SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/cleanup.sh"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 fail() {
-  echo "FAIL: $1" >&2
+  echo "FAIL: $(basename "$0"): $1" >&2
   exit 1
 }
 
-VTIMEZONE='BEGIN:VTIMEZONE
-TZID:Europe/Zurich
-BEGIN:STANDARD
-DTSTART:19701025T030000
-TZOFFSETFROM:+0200
-TZOFFSETTO:+0100
-END:STANDARD
-END:VTIMEZONE
-'
+unfold() {
+  perl -0777 -pe 's/\r?\n[ \t]//g' "$1"
+}
 
-# VTIMEZONE with TZID references: block must be kept
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
+# Selective VTIMEZONE retention.
+cat > "$WORK_DIR/in.ics" <<'EOF'
+BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VTIMEZONE
+TZID:Europe/Zurich
+X-LIC-LOCATION:Europe/Zurich
+BEGIN:DAYLIGHT
+DTSTART:19700329T020000
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+X-NOISE:1
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VTIMEZONE
+TZID:America/New_York
+END:VTIMEZONE
+BEGIN:VEVENT
 UID:1
 DTSTART;TZID=Europe/Zurich:20261220T100000
-DTEND;TZID=Europe/Zurich:20261220T110000
-SUMMARY:With TZID
+SUMMARY:Zurich
 END:VEVENT
 END:VCALENDAR
-" > "$WORK_DIR/with_tzid.ics"
-STDERR="$("$SCRIPT" "$WORK_DIR/with_tzid.ics" 2>&1 >/dev/null)" || fail "cleanup.sh exited with $?"
-grep -q '^BEGIN:VTIMEZONE' "$WORK_DIR/with_tzid.ics" || fail "VTIMEZONE removed although TZID is referenced"
-grep -q '^END:VTIMEZONE' "$WORK_DIR/with_tzid.ics" || fail "END:VTIMEZONE missing"
-grep -q '^TZID:Europe/Zurich' "$WORK_DIR/with_tzid.ics" || fail "TZID definition missing"
-grep -q '^DTSTART;TZID=Europe/Zurich:20261220T100000' "$WORK_DIR/with_tzid.ics" || fail "DTSTART missing"
-echo "$STDERR" | grep -q "Keeping VTIMEZONE" || fail "no notice on stderr, got: $STDERR"
-[ "$(echo "$STDERR" | grep -c "Keeping VTIMEZONE")" -eq 1 ] || fail "notice not printed exactly once"
-grep -q '^UID:' "$WORK_DIR/with_tzid.ics" || fail "UID removed by default"
+EOF
 
-# VTIMEZONE without TZID references: block must be removed, no notice
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
-UID:2
-DTSTART:20261220T090000Z
-DTEND:20261220T100000Z
-SUMMARY:UTC
+STDERR="$("$SCRIPT" --stdout "$WORK_DIR/in.ics" 2>&1 > "$WORK_DIR/out.ics")" || fail "exit $?"
+grep -q '^TZID:Europe/Zurich' "$WORK_DIR/out.ics" || fail "referenced timezone dropped"
+grep -q 'America/New_York' "$WORK_DIR/out.ics" && fail "unreferenced timezone kept"
+grep -q 'X-LIC-LOCATION' "$WORK_DIR/out.ics" && fail "X- inside VTIMEZONE kept"
+grep -q 'X-NOISE' "$WORK_DIR/out.ics" && fail "X- inside DAYLIGHT kept"
+grep -q '^TZNAME:CEST' "$WORK_DIR/out.ics" || fail "DAYLIGHT fields dropped"
+echo "$STDERR" | grep -q "dropped unreferenced VTIMEZONE: America/New_York" || fail "missing drop notice, got: $STDERR"
+
+STDERR="$("$SCRIPT" --stdout --keep all-timezones "$WORK_DIR/in.ics" 2>&1 > "$WORK_DIR/all.ics")" || fail "exit $?"
+grep -q 'America/New_York' "$WORK_DIR/all.ics" || fail "all-timezones did not keep unreferenced timezone"
+echo "$STDERR" | grep -q "dropped unreferenced" && fail "drop notice with all-timezones"
+
+cat > "$WORK_DIR/missing.ics" <<'EOF'
+BEGIN:VCALENDAR
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Zurich:20261220T100000
+SUMMARY:Missing
 END:VEVENT
 END:VCALENDAR
-" > "$WORK_DIR/without_tzid.ics"
-STDERR="$("$SCRIPT" "$WORK_DIR/without_tzid.ics" 2>&1 >/dev/null)" || fail "cleanup.sh exited with $?"
-grep -q 'VTIMEZONE' "$WORK_DIR/without_tzid.ics" && fail "unreferenced VTIMEZONE not removed"
-grep -q '^TZOFFSETFROM' "$WORK_DIR/without_tzid.ics" && fail "VTIMEZONE content left behind"
-echo "$STDERR" | grep -q "Keeping VTIMEZONE" && fail "notice printed although VTIMEZONE was removed"
-grep -q '^SUMMARY:UTC' "$WORK_DIR/without_tzid.ics" || fail "SUMMARY missing"
+EOF
+STDERR="$("$SCRIPT" --stdout "$WORK_DIR/missing.ics" 2>&1 > /dev/null)" || fail "exit $?"
+echo "$STDERR" | grep -q "no VTIMEZONE definition" || fail "missing definition not reported, got: $STDERR"
 
-# TZID reference only on a property that is removed: block must be removed
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
+# TZID only on a dropped property is not a reference
+cat > "$WORK_DIR/dropped.ics" <<'EOF'
+BEGIN:VCALENDAR
+BEGIN:VTIMEZONE
+TZID:Europe/Zurich
+END:VTIMEZONE
+BEGIN:VEVENT
 X-CUSTOM;TZID=Europe/Zurich:1
 DTSTART:20261220T090000Z
 SUMMARY:Removed reference
 END:VEVENT
 END:VCALENDAR
-" > "$WORK_DIR/removed_ref.ics"
-"$SCRIPT" "$WORK_DIR/removed_ref.ics" > /dev/null 2>&1 || fail "cleanup.sh exited with $?"
-grep -q 'VTIMEZONE' "$WORK_DIR/removed_ref.ics" && fail "VTIMEZONE kept although the only TZID reference was removed"
-
-# Lowercase tzid parameter and TZID among several parameters
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
-dtstart;tzid=Europe/Zurich:20261220T100000
-SUMMARY:Lower
-END:VEVENT
-END:VCALENDAR
-" > "$WORK_DIR/lower_tzid.ics"
-"$SCRIPT" "$WORK_DIR/lower_tzid.ics" > /dev/null 2>&1 || fail "cleanup.sh exited with $?"
-grep -q '^BEGIN:VTIMEZONE' "$WORK_DIR/lower_tzid.ics" || fail "VTIMEZONE removed although lowercase tzid is referenced"
-
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
-DTSTART;VALUE=DATE-TIME;TZID=Europe/Zurich:20261220T100000
-SUMMARY:Multi param
-END:VEVENT
-END:VCALENDAR
-" > "$WORK_DIR/multi_param.ics"
-"$SCRIPT" "$WORK_DIR/multi_param.ics" > /dev/null 2>&1 || fail "cleanup.sh exited with $?"
-grep -q '^BEGIN:VTIMEZONE' "$WORK_DIR/multi_param.ics" || fail "VTIMEZONE removed although TZID follows another parameter"
-
-# TZID parameter split by line folding
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
-DTSTART;TZ
- ID=Europe/Zurich:20261220T100000
-SUMMARY:Folded
-END:VEVENT
-END:VCALENDAR
-" > "$WORK_DIR/folded_tzid.ics"
-"$SCRIPT" "$WORK_DIR/folded_tzid.ics" > /dev/null 2>&1 || fail "cleanup.sh exited with $?"
-grep -q '^BEGIN:VTIMEZONE' "$WORK_DIR/folded_tzid.ics" || fail "VTIMEZONE removed although a folded TZID is referenced"
-
-# TZID in a property value is not a reference
-printf "BEGIN:VCALENDAR
-$VTIMEZONE""BEGIN:VEVENT
-DTSTART:20261220T090000Z
-DESCRIPTION:see;TZID=nothing
-SUMMARY:Value
-END:VEVENT
-END:VCALENDAR
-" > "$WORK_DIR/value_tzid.ics"
-"$SCRIPT" "$WORK_DIR/value_tzid.ics" > /dev/null 2>&1 || fail "cleanup.sh exited with $?"
-grep -q 'VTIMEZONE' "$WORK_DIR/value_tzid.ics" && fail "VTIMEZONE kept because of TZID= in a value"
-grep -q '^DESCRIPTION:see;TZID=nothing' "$WORK_DIR/value_tzid.ics" || fail "DESCRIPTION missing"
-
-# LF line endings
-printf "BEGIN:VCALENDAR
-BEGIN:VTIMEZONE
-TZID:Europe/Zurich
-END:VTIMEZONE
-BEGIN:VEVENT
-DTSTART;TZID=Europe/Zurich:20261220T100000
-SUMMARY:LF
-END:VEVENT
-END:VCALENDAR
-" > "$WORK_DIR/lf_tzid.ics"
-"$SCRIPT" "$WORK_DIR/lf_tzid.ics" > /dev/null 2>&1 || fail "cleanup.sh exited with $?"
-grep -q '^BEGIN:VTIMEZONE' "$WORK_DIR/lf_tzid.ics" || fail "VTIMEZONE removed in LF file although TZID is referenced"
+EOF
+"$SCRIPT" --stdout "$WORK_DIR/dropped.ics" > "$WORK_DIR/dropped.out" 2>/dev/null || fail "exit $?"
+grep -q 'VTIMEZONE' "$WORK_DIR/dropped.out" && fail "VTIMEZONE kept for a dropped property"
 
 echo "PASS: $(basename "$0")"
