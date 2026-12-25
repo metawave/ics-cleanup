@@ -19,6 +19,8 @@ By default, the script keeps `PRODID`, `UID`, and `DTSTAMP`, because RFC 5545 re
 
 If you need to work around a faulty export (for example duplicate `UID`s), uncomment the corresponding rules in `cleanup.sh`.
 
+Folded lines (RFC 5545) are unfolded before the rules are applied, so a removed property never leaves continuation lines behind. At the end, lines longer than 75 octets are folded again.
+
 ## Time zones (VTIMEZONE)
 
 The `VTIMEZONE` block is only removed if the cleaned file no longer references a time zone. If any property still has a `TZID` parameter (for example `DTSTART;TZID=Europe/Zurich:...`), the block is kept and a notice is printed to stderr, because RFC 5545 requires a `VTIMEZONE` definition for every referenced `TZID`.
