@@ -49,12 +49,6 @@ perl_rules=$(cat <<'PERL'
 # Required by RFC 5545 (VCALENDAR); uncomment only if you need to strip the generating app.
 #   s/^PRODID(?:;[^:\r\n]*)?:.*$//mig;
 
-# Remove Timezone (VTIMEZONE)
-#
-# This might only be needed if you're in a custom timezone or a calendar should have a specific timezone, sometimes
-# this confuses applications if you've already set a timezone on a calendar and want to import it in another way.
-  s/^BEGIN:VTIMEZONE[ \t]*\r?\n.*?^END:VTIMEZONE[ \t]*(?:\r?\n|\z)//mgsi;
-
 # Remove UID's
 #
 # Sometimes calendar exports (faulty ones) get same UID's for the same event, so remove UIDs completely
@@ -99,6 +93,20 @@ perl_rules=$(cat <<'PERL'
 PERL
 )
 perl -0777 -pi -e "$perl_rules" -- "$1"
+
+# Remove Timezone (VTIMEZONE)
+#
+# This might only be needed if you're in a custom timezone or a calendar should have a specific timezone, sometimes
+# this confuses applications if you've already set a timezone on a calendar and want to import it in another way.
+# RFC 5545 requires a VTIMEZONE definition for every TZID that is referenced.
+# Removing the block while TZID parameters remain would leave them undefined,
+# so the block is only removed when no TZID reference is left after the other rules.
+# Lines are unfolded for this check only, because a TZID parameter may be split by folding.
+if perl -0777 -ne '$unfolded = $_; $unfolded =~ s/\r?\n[ \t]//g; exit((grep { /^[^:\r\n]*;\s*TZID\s*=/i } split /\n/, $unfolded) ? 0 : 1)' "$1"; then
+  echo "Keeping VTIMEZONE: the file still references a time zone via TZID" >&2
+else
+  perl -0777 -pi -e 's/^BEGIN:VTIMEZONE[ \t]*\r?\n.*?^END:VTIMEZONE[ \t]*(?:\r?\n|\z)//mgsi' "$1"
+fi
 
 # Fold lines
 #
