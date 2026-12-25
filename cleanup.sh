@@ -12,9 +12,14 @@ if [ "$#" -gt 1 ]; then
   exit 1
 fi
 
+if [ ! -f "$1" ] || [ ! -r "$1" ]; then
+  echo "File not found or not readable: $1" >&2
+  exit 1
+fi
+
 # Check prequisites
 PERL_FOUND=`which perl`
-if [ -z $PERL_FOUND ];
+if [ -z "$PERL_FOUND" ];
 then
   echo perl not found or not in PATH
   exit 1
@@ -24,7 +29,13 @@ fi
 # cp *.backup "$1" && rm -f *.backup
 
 # Create backup
-cp "$1" "$1.$(date "+%Y%m%d-%H%M%S%s").backup"
+cp "$1" "$1.$(date "+%Y%m%d-%H%M%S%s").backup" || exit 1
+
+# Unfold lines
+#
+# RFC 5545 folds long lines: a line starting with a space or tab continues the previous one.
+# Joining them first lets every rule below match a whole property instead of only its first line.
+perl -0777 -pi -e 's/\r?\n[ \t]//g' "$1"
 
 # Remove X Tokens
 #
@@ -86,3 +97,20 @@ perl -0777 -pi -e 's/^CONFERENCE;.*$//mg' "$1"
 
 # Remove empty lines
 perl -ni -e 'print unless /^\s*$/' "$1"
+
+# Fold lines
+#
+# Refold lines longer than 75 octets (RFC 5545) without splitting multi-byte UTF-8 characters
+perl -pi -e '
+  my ($content, $line_end) = /^(.*?)(\r?\n)?\z/s;
+  my $eol = $line_end // "\r\n";
+  my ($folded, $limit) = ("", 75);
+  while (length($content) > $limit) {
+    my $cut = $limit;
+    $cut-- while (ord(substr($content, $cut, 1)) & 0xC0) == 0x80;
+    $folded .= substr($content, 0, $cut) . $eol . " ";
+    $content = substr($content, $cut);
+    $limit = 74;
+  }
+  $_ = $folded . $content . ($line_end // "");
+' "$1"
